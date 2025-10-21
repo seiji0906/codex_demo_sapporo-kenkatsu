@@ -11,15 +11,15 @@
 - [x] ディレクトリ雛形: `backend/app/`（api, services, repositories...）、`frontend/`（src/components 等）追加。
 
 ## 1. データベース・モデル
-- [ ] SQLite `PRAGMA foreign_keys=ON` 初期化処理。
-- [ ] 主要テーブル作成 (`users`, `user_profiles`, `organizers`, `events`, `event_attendance`, `point_ledger`, `point_exchange_requests`, `step_summaries`, `notifications`, `notification_receipts`, `inquiries`, `survey_definitions`, `survey_responses`, `token_blacklist`, `audit_logs`, `reports`)。
-- [ ] ビュー／インデックス定義（`point_balances`, `notification_stats`, インデックス最適化）。
-- [ ] `scripts/bootstrap.py` 実装（ダミーデータ投入、帳票テンプレ構築）。
+- [x] SQLite `PRAGMA foreign_keys=ON` 初期化処理。
+- [x] 主要テーブル作成 (`users`, `user_profiles`, `organizers`, `events`, `event_attendance`, `point_ledger`, `point_exchange_requests`, `step_summaries`, `notifications`, `notification_receipts`, `inquiries`, `survey_definitions`, `survey_responses`, `token_blacklist`, `audit_logs`, `reports`)。
+- [x] ビュー／インデックス定義（`point_balances`, `notification_stats`, インデックス最適化）。
+- [x] `scripts/bootstrap.py` 実装（ダミーデータ投入、帳票テンプレ構築）。
 
 ## 2. APIサーバー実装
-- [ ] FastAPI エントリポイント (`main.py`)、設定ローディング、CORS。
-- [ ] 認証: JWT 発行／検証、1ユーザ1トークン制（`token_blacklist` 管理）、`/auth/token` `/auth/logout` `/auth/me`。
-- [ ] CSV 取込エンドポイント（`/admin/users/import`）、レイアウト検証、結果CSV生成。
+- [x] FastAPI エントリポイント (`main.py`)、設定ローディング、CORS。
+- [x] 認証: JWT 発行／検証、1ユーザ1トークン制（`token_blacklist` 管理）、`/auth/token` `/auth/logout` `/auth/me`。
+- [x] CSV 取込エンドポイント（`/admin/users/import`）、レイアウト検証、結果CSV生成。
 - [ ] 対象者検索・更新 API、退会処理（`/admin/users`）。
 - [ ] 開催者管理 API（登録・権限編集）。
 - [ ] イベント CRUD・公開承認・参加登録・1日1回チェック。
