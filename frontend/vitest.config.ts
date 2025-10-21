@@ -9,7 +9,7 @@ export default defineConfig({
     setupFiles: './src/test/setup.ts',
     coverage: {
       reporter: ['text', 'lcov'],
-      include: ['src/**/*.{ts,tsx}']
-    }
-  }
+      include: ['src/**/*.{ts,tsx}'],
+    },
+  },
 });

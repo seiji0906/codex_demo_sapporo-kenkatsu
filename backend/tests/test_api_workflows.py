@@ -188,6 +188,16 @@ def test_admin_and_user_workflow(client: TestClient) -> None:
     assert "balance" in point_summary
     assert "history" in point_summary
 
+    admin_list_response = client.get(
+        "/api/admin/users",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert admin_list_response.status_code == 200
+    admin_list = admin_list_response.json()
+    assert admin_list["items"], admin_list
+    assert "points_balance" in admin_list["items"][0]
+    assert "recent_steps" in admin_list["items"][0]
+
     # Survey response
     response = client.get("/api/surveys")
     assert response.status_code == 200

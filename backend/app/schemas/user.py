@@ -21,6 +21,8 @@ class UserSummary(BaseModel):
     status: str
     is_active: bool
     created_at: datetime
+    points_balance: int = 0
+    recent_steps: int = 0
 
     model_config = {"from_attributes": True}
 

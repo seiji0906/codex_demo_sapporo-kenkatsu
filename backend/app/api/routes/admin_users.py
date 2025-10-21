@@ -3,12 +3,12 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api import get_current_user, get_db_session
-from backend.app.models import User, UserProfile
+from backend.app.models import PointLedger, StepSummary, User, UserProfile
 from backend.app.schemas import (
     UserImportResponse,
     UserListResponse,
@@ -71,7 +71,47 @@ async def list_users(
 
     result = await session.execute(query)
     users = result.scalars().all()
-    summaries = [UserSummary.model_validate(u) for u in users]
+
+    user_ids = [user.id for user in users]
+    balances: dict[int, int] = {}
+    recent_steps: dict[int, int] = {}
+
+    if user_ids:
+        balance_rows = await session.execute(
+            select(
+                PointLedger.user_id,
+                func.coalesce(func.sum(PointLedger.delta), 0).label("balance"),
+            )
+            .where(PointLedger.user_id.in_(user_ids))
+            .group_by(PointLedger.user_id)
+        )
+        balances = {row.user_id: int(row.balance) for row in balance_rows}
+
+        steps_rows = await session.execute(
+            select(StepSummary.user_id, StepSummary.measurement_date, StepSummary.steps)
+            .where(StepSummary.user_id.in_(user_ids))
+        )
+        latest_by_user: dict[int, tuple[date, int]] = {}
+        for user_id, measurement_date, steps in steps_rows:
+            previous = latest_by_user.get(user_id)
+            if previous is None or (measurement_date and measurement_date > previous[0]):
+                latest_by_user[user_id] = (measurement_date, steps)
+        recent_steps = {user_id: value[1] for user_id, value in latest_by_user.items()}
+
+    summaries = [
+        UserSummary(
+            id=user.id,
+            kkp_id=user.kkp_id,
+            full_name=user.full_name,
+            name_kana=user.name_kana,
+            status=user.status,
+            is_active=user.is_active,
+            created_at=user.created_at,
+            points_balance=balances.get(user.id, 0),
+            recent_steps=recent_steps.get(user.id, 0),
+        )
+        for user in users
+    ]
     return UserListResponse(total=len(summaries), items=summaries)
 
 
