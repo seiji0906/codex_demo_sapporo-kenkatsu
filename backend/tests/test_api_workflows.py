@@ -168,6 +168,26 @@ def test_admin_and_user_workflow(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json()["items"]
 
+    # Dashboard summary
+    response = client.get(
+        "/api/dashboard/summary",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 200, response.text
+    summary = response.json()
+    assert "stepsToday" in summary
+    assert "upcomingEvents" in summary
+
+    # Point summary
+    response = client.get(
+        "/api/points/summary",
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+    assert response.status_code == 200, response.text
+    point_summary = response.json()
+    assert "balance" in point_summary
+    assert "history" in point_summary
+
     # Survey response
     response = client.get("/api/surveys")
     assert response.status_code == 200

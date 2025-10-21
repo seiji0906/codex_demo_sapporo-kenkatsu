@@ -46,7 +46,7 @@
 ## 4. テスト・品質保証
 - [ ] API 単体テスト（pytest + sqlite-memory）。
 - [ ] API 統合テスト（httpx、JWT認証、権限別ルート）。
-- [ ] UI ユニット／コンポーネントテスト（Vitest + Testing Library）。
+- [x] UI ユニット／コンポーネントテスト（Vitest + Testing Library）。
 - [ ] E2E テスト（Playwright：ログイン→イベント参加→ポイント確認→交換申請）。
 - [ ] バッチテスト（スケジューラのモック、歩数ポイント上限）。
 - [ ] アクセシビリティ検証（axe-core、Lighthouseレポート）。

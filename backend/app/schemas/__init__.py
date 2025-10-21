@@ -1,5 +1,6 @@
 from backend.app.schemas.admin_users import UserImportResponse
 from backend.app.schemas.auth import TokenRequest, TokenResponse
+from backend.app.schemas.dashboard import DashboardSummary, UpcomingEvent, WeeklyStep
 from backend.app.schemas.event import (
     EventAttendanceResponse,
     EventCreateRequest,
@@ -33,6 +34,8 @@ from backend.app.schemas.point import (
     PointExchangeResponse,
     PointGrantRequest,
     PointGrantResponse,
+    PointHistoryEntry,
+    PointSummary,
 )
 from backend.app.schemas.report import ReportRead, ReportRequest
 from backend.app.schemas.steps import StepSyncRequest, StepSyncResponse
@@ -56,6 +59,9 @@ __all__ = [
     "TokenResponse",
     "UserRead",
     "UserImportResponse",
+    "DashboardSummary",
+    "WeeklyStep",
+    "UpcomingEvent",
     "UserListResponse",
     "UserSummary",
     "UserUpdateRequest",
@@ -72,6 +78,8 @@ __all__ = [
     "EventAttendanceResponse",
     "PointGrantRequest",
     "PointGrantResponse",
+    "PointHistoryEntry",
+    "PointSummary",
     "PointBalanceResponse",
     "PointExchangeRequestPayload",
     "PointExchangeResponse",

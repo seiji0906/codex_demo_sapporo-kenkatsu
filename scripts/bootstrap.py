@@ -22,7 +22,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.core.security import get_password_hash
-from backend.app.db import SessionLocal
+from backend.app.db import SessionLocal, sync_engine
+from backend.app.db.base import Base
 from backend.app.models import (
     Event,
     EventAttendance,
@@ -38,11 +39,44 @@ from backend.app.models import (
 LOGGER = logging.getLogger("bootstrap")
 
 
+POINT_BALANCES_VIEW = """
+CREATE VIEW IF NOT EXISTS point_balances AS
+SELECT
+    u.id AS user_id,
+    COALESCE(SUM(pl.delta), 0) AS balance,
+    MAX(pl.created_at) AS updated_at
+FROM users AS u
+LEFT JOIN point_ledger AS pl ON pl.user_id = u.id
+GROUP BY u.id
+"""
+
+
+NOTIFICATION_STATS_VIEW = """
+CREATE VIEW IF NOT EXISTS notification_stats AS
+SELECT
+    n.id AS notification_id,
+    n.title AS title,
+    n.status AS status,
+    n.scheduled_at AS scheduled_at,
+    COALESCE(COUNT(nr.id), 0) AS delivered_count,
+    COALESCE(SUM(CASE WHEN nr.opened_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS opened_count,
+    MIN(nr.delivered_at) AS first_delivered_at,
+    MAX(nr.delivered_at) AS last_delivered_at
+FROM notifications AS n
+LEFT JOIN notification_receipts AS nr ON nr.notification_id = n.id
+GROUP BY n.id
+"""
+
+
 def run_migrations() -> None:
     """Apply Alembic migrations up to head."""
     LOGGER.info("Running database migrations...")
     config = Config(str(ALEMBIC_INI))
     command.upgrade(config, "head")
+    Base.metadata.create_all(bind=sync_engine)
+    with sync_engine.begin() as connection:
+        connection.exec_driver_sql(POINT_BALANCES_VIEW)
+        connection.exec_driver_sql(NOTIFICATION_STATS_VIEW)
 
 
 def get_or_create_user(
@@ -243,7 +277,7 @@ def seed_survey(session: Session) -> None:
             "items": [
                 {"id": "q1", "type": "single_choice", "text": "1日の平均歩数は？", "choices": ["~3000歩", "3000~6000歩", "6000~9000歩", "9000歩以上"]},
                 {"id": "q2", "type": "boolean", "text": "週に3回以上運動していますか？"},
-                {"id": "q3", "type": "text", "text": "健康のために意識していることは？」},
+                {"id": "q3", "type": "text", "text": "健康のために意識していることは？"},
             ]
         },
         reward_points=50,

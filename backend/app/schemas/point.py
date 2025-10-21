@@ -38,3 +38,18 @@ class PointExchangeResponse(BaseModel):
     processed_at: datetime | None = None
 
     model_config = {"from_attributes": True}
+
+
+class PointHistoryEntry(BaseModel):
+    id: int
+    occurred_at: datetime
+    description: str
+    delta: int
+    balance_after: int
+
+
+class PointSummary(BaseModel):
+    balance: int
+    expiring_soon: int
+    exchangeable: int
+    history: list[PointHistoryEntry]

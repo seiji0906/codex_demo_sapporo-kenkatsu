@@ -1,9 +1,9 @@
 """Point management endpoints."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api import get_current_user, get_db_session
@@ -14,13 +14,15 @@ from backend.app.schemas import (
     PointExchangeResponse,
     PointGrantRequest,
     PointGrantResponse,
+    PointHistoryEntry,
+    PointSummary,
 )
 from backend.app.services import (
+    get_balance,
     grant_points,
     record_audit_log,
     request_exchange,
     update_exchange_status,
-    get_balance,
 )
 
 router = APIRouter()
@@ -83,6 +85,62 @@ async def get_point_balance(
 ) -> PointBalanceResponse:
     balance = await get_balance(session, current_user.id)
     return PointBalanceResponse(balance=balance)
+
+
+@router.get("/points/summary", response_model=PointSummary, summary="ポイントサマリ")
+async def get_point_summary(
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> PointSummary:
+    balance = await get_balance(session, current_user.id)
+    now = datetime.now(timezone.utc)
+    soon = now + timedelta(days=30)
+
+    expiring_result = await session.execute(
+        select(func.coalesce(func.sum(PointLedger.delta), 0)).where(
+            PointLedger.user_id == current_user.id,
+            PointLedger.delta > 0,
+            PointLedger.expires_at.is_not(None),
+            PointLedger.expires_at >= now,
+            PointLedger.expires_at <= soon,
+        )
+    )
+    expiring_soon = int(expiring_result.scalar() or 0)
+
+    pending_points_result = await session.execute(
+        select(func.coalesce(func.sum(PointExchangeRequest.request_points), 0)).where(
+            PointExchangeRequest.user_id == current_user.id,
+            PointExchangeRequest.status == "pending",
+        )
+    )
+    pending_points = int(pending_points_result.scalar() or 0)
+    exchangeable = max(balance - pending_points, 0)
+
+    ledger_result = await session.execute(
+        select(PointLedger).where(PointLedger.user_id == current_user.id).order_by(PointLedger.created_at.asc())
+    )
+    entries = ledger_result.scalars().all()
+    running_balance = 0
+    history: list[PointHistoryEntry] = []
+    for entry in entries:
+        running_balance += entry.delta
+        history.append(
+            PointHistoryEntry(
+                id=entry.id,
+                occurred_at=entry.created_at,
+                description=entry.reason or "",
+                delta=entry.delta,
+                balance_after=running_balance,
+            )
+        )
+    history = list(reversed(history[-20:]))
+
+    return PointSummary(
+        balance=balance,
+        expiring_soon=expiring_soon,
+        exchangeable=exchangeable,
+        history=history,
+    )
 
 
 @router.post(
