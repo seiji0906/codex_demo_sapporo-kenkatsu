@@ -42,6 +42,13 @@ export interface EventDetail extends EventSummary {
   updatedAt: string;
 }
 
+export interface EventAttendanceResult {
+  eventId: number;
+  userId: number;
+  pointsGranted: number;
+  attendedAt: string;
+}
+
 const mapApiEvent = (event: EventReadApi): EventDetail => ({
   id: event.id,
   title: event.title,
@@ -115,6 +122,41 @@ export const fetchEventDetail = async (eventId: number): Promise<EventDetail> =>
         console.info('イベント詳細API未実装のためスタブデータを使用します。');
         return stub;
       }
+    }
+    throw error;
+  }
+};
+
+type EventAttendanceResponse = {
+  event_id: number;
+  user_id: number;
+  points_granted: number;
+  attended_at: string;
+};
+
+const mapAttendanceResponse = (data: EventAttendanceResponse): EventAttendanceResult => ({
+  eventId: data.event_id,
+  userId: data.user_id,
+  pointsGranted: data.points_granted,
+  attendedAt: data.attended_at,
+});
+
+export const registerForEvent = async (eventId: number): Promise<EventAttendanceResult> => {
+  const { data } = await apiClient.post<EventAttendanceResponse>(`/events/${eventId}/register`, {});
+  return mapAttendanceResponse(data);
+};
+
+export const fetchEventRegistration = async (
+  eventId: number,
+): Promise<EventAttendanceResult | null> => {
+  try {
+    const { data } = await apiClient.get<EventAttendanceResponse>(
+      `/events/${eventId}/registration`,
+    );
+    return mapAttendanceResponse(data);
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      return null;
     }
     throw error;
   }

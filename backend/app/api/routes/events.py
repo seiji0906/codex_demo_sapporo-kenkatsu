@@ -9,7 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api import get_current_user, get_db_session
 from backend.app.models import Event, EventAttendance, User
-from backend.app.schemas import EventAttendanceResponse, EventListResponse, EventRead
+from backend.app.schemas import (
+    EventAttendanceResponse,
+    EventListResponse,
+    EventRead,
+)
 from backend.app.services import grant_points, record_audit_log
 
 router = APIRouter()
@@ -88,6 +92,42 @@ async def register_event(
     return EventAttendanceResponse(
         event_id=event_id,
         user_id=current_user.id,
+        points_granted=attendance.points_granted,
+        attended_at=attendance.attended_at,
+    )
+
+
+@router.get(
+    "/events/{event_id}/registration",
+    response_model=EventAttendanceResponse,
+    summary="イベント参加登録状況の取得",
+)
+async def get_event_registration(
+    event_id: int,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> EventAttendanceResponse:
+    event_result = await session.execute(select(Event).where(Event.id == event_id))
+    event = event_result.scalar_one_or_none()
+    if event is None or not event.is_published:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
+
+    attendance_result = await session.execute(
+        select(EventAttendance).where(
+            EventAttendance.event_id == event_id,
+            EventAttendance.user_id == current_user.id,
+        )
+    )
+    attendance = attendance_result.scalar_one_or_none()
+    if attendance is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Registration not found",
+        )
+
+    return EventAttendanceResponse(
+        event_id=attendance.event_id,
+        user_id=attendance.user_id,
         points_granted=attendance.points_granted,
         attended_at=attendance.attended_at,
     )
